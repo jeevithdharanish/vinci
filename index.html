@@ -1,0 +1,1152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>API Function with Visual Console</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: linear-gradient(135deg, #8B5CF6 0%, #7C3AED 100%);
+      color: #fff;
+      height: 100vh;
+      padding: 20px;
+      overflow: hidden;
+    }
+
+    .canvas {
+      position: relative;
+      width: 100%;
+      height: 100vh;
+      z-index: 0;
+    }
+
+    /* API Function Styles */
+    .api-function {
+      position: absolute;
+      width: 200px !important;
+      height: 120px !important;
+      background: rgba(240, 147, 251, 0.08) !important;
+      backdrop-filter: blur(40px);
+      border: 1px solid rgba(240, 147, 251, 0.15) !important;
+      border-radius: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: width 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), height 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), 
+                 border-radius 0.28s ease, transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), 
+                 opacity 0.24s ease, filter 0.24s ease !important;
+      box-shadow: 0 8px 32px rgba(240, 147, 251, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.2) !important;
+      user-select: none;
+      z-index: 10;
+      left: 400px;
+      top: 200px;
+    }
+
+    .api-function.expanded {
+      width: 350px !important;
+      height: 280px !important;
+      border-radius: 30px;
+      box-shadow: 0 0 50px rgba(240, 147, 251, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+      transition: width 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), height 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), 
+                 border-radius 0.28s ease, transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), 
+                 opacity 0.24s ease, filter 0.24s ease !important;
+      z-index: 50 !important;
+      transform: translate(-75px, -80px);
+    }
+
+    .api-function .function-title {
+      position: absolute;
+      top: 8px;
+      right: 12px;
+      font-size: 10px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.7);
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    }
+
+    .api-function .api-emoji {
+      font-size: 24px;
+      margin-bottom: 8px;
+      pointer-events: none;
+    }
+
+    .api-function .api-text {
+      font-size: 14px;
+      font-weight: 600;
+      color: #fff;
+      text-align: center;
+      opacity: 0.9;
+      pointer-events: none;
+    }
+
+    /* API Configuration Styles */
+    .api-config {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      z-index: 100;
+      width: 90%;
+    }
+
+    .api-config-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #fff;
+    }
+
+    .api-config-label {
+      color: rgba(255, 255, 255, 0.9);
+      min-width: 60px;
+      text-align: right;
+    }
+
+    .api-config-value {
+      background: rgba(255, 255, 255, 0.9);
+      color: #333;
+      padding: 6px 12px;
+      border-radius: 12px;
+      border: 2px solid rgba(240, 147, 251, 0.3);
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-weight: 600;
+      min-width: 120px;
+      text-align: center;
+    }
+
+    .api-config-value:hover {
+      background: rgba(255, 255, 255, 1);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+      transform: scale(1.02);
+      border-color: rgba(240, 147, 251, 0.4);
+    }
+
+    .api-config-value.selected {
+      color: #6B73FF;
+      font-weight: 700;
+    }
+
+    .api-config-value.placeholder {
+      color: #999;
+      font-style: italic;
+    }
+
+    /* Field Selector Styles (Same as before) */
+    .field-selector {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      z-index: 200;
+      width: 90%;
+      height: 80%;
+    }
+
+    .field-selector .field-count {
+      font-size: 9px;
+      color: rgba(255, 255, 255, 0.7);
+      font-weight: 500;
+      margin-bottom: 4px;
+      text-align: center;
+    }
+
+    .field-selector .field-pagination {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      align-items: center;
+      min-height: 160px;
+      justify-content: center;
+      position: relative;
+    }
+
+    .field-selector .field-item {
+      background: rgba(255, 255, 255, 0.9);
+      color: #222;
+      padding: 6px 12px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 600;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+      border: 2px solid rgba(240, 147, 251, 0.3);
+      cursor: pointer;
+      transition: all 0.3s ease;
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      min-width: 80px;
+      justify-content: center;
+      position: relative;
+      z-index: 200;
+    }
+
+    .field-selector .field-item:hover {
+      background: rgba(255, 255, 255, 1);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+      transform: scale(1.02);
+      border-color: rgba(240, 147, 251, 0.4);
+    }
+
+    .field-selector .field-value {
+      color: #6B73FF;
+      font-weight: 700;
+    }
+
+    .field-selector .inline-colon {
+      color: #333;
+      font-size: 11px;
+      margin: 0 2px;
+    }
+
+    .field-selector .nav-arrow {
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.3);
+      border: none;
+      color: rgba(51, 51, 51, 0.7);
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+      transition: 0.3s;
+      backdrop-filter: blur(10px);
+      z-index: 200;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .field-selector .nav-arrow:hover {
+      background: rgba(255, 255, 255, 0.5);
+      color: rgba(51, 51, 51, 0.9);
+      transform: scale(1.1);
+    }
+
+    .field-selector .nav-arrow.left {
+      right: 100%;
+      margin-right: 15px;
+      top: 50%;
+      transform: translateY(-50%);
+    }
+
+    .field-selector .nav-arrow.right {
+      left: 100%;
+      margin-left: 15px;
+      top: 50%;
+      transform: translateY(-50%);
+    }
+
+    .field-selector .nav-arrow:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
+    .field-selector .page-indicator {
+      position: absolute;
+      bottom: -20px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 8px;
+      color: rgba(255, 255, 255, 0.6);
+    }
+
+    /* Ports */
+    .port {
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      background: #fff;
+      border: 3px solid rgba(255, 255, 255, 0.5);
+      border-radius: 50%;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      z-index: 15;
+      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.3);
+      display: block;
+    }
+
+    .port.entry { top: -10px; left: 50%; transform: translateX(-50%); }
+    .port.exit { bottom: -10px; left: 50%; transform: translateX(-50%); }
+    .port.exit-right { right: -10px; top: 50%; transform: translateY(-50%); }
+
+    .port.ball-drop-zone {
+      background: rgba(255, 215, 0, 0.8) !important;
+      border-color: rgba(255, 215, 0, 1) !important;
+      transform: translateX(-50%) scale(1.4) !important;
+      box-shadow: 0 0 35px rgba(255, 215, 0, 0.8) !important;
+      z-index: 60 !important;
+    }
+
+    /* Data Ball */
+    .ball-token {
+      position: absolute;
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      user-select: none;
+      z-index: 20;
+      overflow: visible;
+      width: 45px;
+      height: 45px;
+      background: linear-gradient(135deg, #FFD700, #FFA500);
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-radius: 50%;
+      box-shadow: 0 4px 20px rgba(255, 215, 0, 0.4);
+      outline: none;
+    }
+
+    .ball-token:focus { outline: none; }
+
+    .ball-token.dragging {
+      transition: none !important;
+      cursor: grabbing;
+      transform: scale(1.1);
+      z-index: 30;
+      box-shadow: 0 8px 40px rgba(255, 215, 0, 0.8);
+    }
+
+    .ball-token.fall {
+      transition: top 0.7s cubic-bezier(0.12, 0.72, 0.12, 1), left 0.7s cubic-bezier(0.4, 0, 0.2, 1), transform 0.7s cubic-bezier(0.12, 0.72, 0.12, 1);
+    }
+
+    .ball-token.big {
+      width: 180px !important;
+      height: 180px !important;
+      background: linear-gradient(135deg, #FFD700, #FFA500) !important;
+      border: 3px solid rgba(255, 255, 255, 0.4) !important;
+      border-radius: 50% !important;
+      box-shadow: 0 20px 80px rgba(255, 215, 0, 0.6) !important;
+      display: flex !important;
+      flex-direction: column !important;
+      justify-content: center !important;
+      align-items: center !important;
+      padding: 20px !important;
+      gap: 10px !important;
+      transform-origin: center !important;
+      transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    }
+
+    /* Ball Fields */
+    .ball-field {
+      font-size: 12px;
+      color: #222;
+      background: rgba(255, 255, 255, 0.95);
+      padding: 8px 12px;
+      border-radius: 16px;
+      font-weight: 600;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+      border: 2px solid rgba(255, 215, 0, 0.3);
+      text-align: center;
+      white-space: nowrap;
+      margin: 0;
+      transition: all 0.4s ease;
+    }
+
+    .ball-field .value { color: #6B73FF; font-weight: 700; }
+    .ball-field.api-request { border-color: rgba(0, 191, 255, 0.5); }
+    .ball-field.api-response { border-color: rgba(16, 185, 129, 0.5); }
+    .ball-field.extracting {
+      animation: pulse-extract 0.8s ease-in-out;
+      background: rgba(0, 191, 255, 0.1);
+      border-color: rgba(0, 191, 255, 0.8);
+    }
+    .ball-field.fade-out {
+      opacity: 0;
+      transform: scale(0.8);
+      filter: blur(1px);
+    }
+
+    @keyframes pulse-extract {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.08); background: rgba(0, 191, 255, 0.2); }
+    }
+
+    /* API Balls */
+    .api-ball {
+      position: absolute;
+      width: 40px;
+      height: 40px;
+      border: none !important;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      z-index: 25;
+      transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+      outline: none !important;
+      box-sizing: border-box;
+    }
+    .api-ball.request { background: #87CEEB; box-shadow: 0 4px 15px rgba(135, 206, 235, 0.4); }
+    .api-ball.response { background: linear-gradient(135deg, #10B981, #059669); }
+
+    /* Server */
+    .gemini-server {
+      position: absolute;
+      left: 720px;
+      top: 200px;
+      width: 140px;
+      height: 100px;
+      background: rgba(138, 92, 246, 0.12);
+      backdrop-filter: blur(30px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 600;
+      color: white;
+      transition: all 0.4s ease;
+      box-shadow: 0 8px 32px rgba(138, 92, 246, 0.3);
+      padding: 12px;
+      text-align: center;
+      line-height: 1.3;
+    }
+    .gemini-server .server-emoji { font-size: 28px; margin-bottom: 6px; display: block; }
+    .gemini-server .server-text { font-size: 12px; color: rgba(255, 255, 255, 0.9); margin: 0; }
+    .gemini-server.processing {
+      background: rgba(138, 92, 246, 0.25) !important;
+      box-shadow: 0 12px 40px rgba(138, 92, 246, 0.5) !important;
+    }
+    .gemini-server.processing .server-text { color: #fff; font-weight: 700; }
+
+    /* Instructions */
+    .instructions {
+      position: absolute;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 12px;
+      padding: 12px 20px;
+      font-size: 14px;
+      color: rgba(255, 255, 255, 0.9);
+      text-align: center;
+      transition: bottom 0.3s ease, opacity 0.3s ease;
+      z-index: 100;
+    }
+
+    /* Hide instructions when console is visible */
+    .instructions.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* VISUAL CONSOLE - Bottom bar style */
+    .visual-console {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #1a1a1a;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      z-index: 500;
+      font-family: 'Menlo', 'Consolas', 'Monaco', monospace;
+      font-size: 13px;
+      color: #E6EEF8;
+      display: none;
+      flex-direction: column;
+      min-height: 80px;
+      max-height: 50vh;
+      transition: height 0.1s ease;
+    }
+
+    .visual-console.visible {
+      display: flex;
+    }
+
+    .console-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      background: rgba(255, 255, 255, 0.03);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      cursor: ns-resize;
+    }
+
+    .resize-handle {
+      width: 36px;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.3);
+      border-radius: 2px;
+      margin: 0 auto;
+      position: absolute;
+      top: 6px;
+      left: 50%;
+      transform: translateX(-50%);
+      cursor: ns-resize;
+    }
+
+    .resize-handle:hover {
+      background: rgba(255, 255, 255, 0.5);
+    }
+
+    .console-icon {
+      font-size: 14px;
+      opacity: 0.7;
+    }
+
+    .console-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #E6EEF8;
+    }
+
+    .log-list {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 12px 16px;
+    }
+
+    .log-entry {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 0;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .log-icon {
+      font-size: 16px;
+      width: 24px;
+      text-align: center;
+    }
+
+    .log-msg {
+      color: #E6EEF8;
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <div class="canvas" id="canvas">
+    <div class="api-function" id="apiFunc">
+      <div class="port entry"></div>
+      <div class="port exit"></div>
+      <div class="port exit-right"></div>
+      <div class="function-title">🌐 API Call</div>
+      <div class="api-emoji">📡</div>
+      <div class="api-text">API Function</div>
+    </div>
+
+    <div class="gemini-server" id="server">
+      <div class="server-emoji">🤖</div>
+      <div class="server-text">Gemini API</div>
+    </div>
+
+    <div class="ball-token" id="dataBall" style="left: 100px; top: 260px;"></div>
+
+    <div class="instructions">
+      Click the API function to configure fields, then drag the ball to start the flow
+    </div>
+
+    <!-- Console - hidden by default, shows on execution -->
+    <div class="visual-console" id="visualConsole">
+      <div class="resize-handle" id="resizeHandle"></div>
+      <div class="console-header" id="consoleHeader">
+        <span class="console-icon">☰</span>
+        <span class="console-label">Console Messages</span>
+      </div>
+      <div class="log-list" id="logList"></div>
+    </div>
+  </div>
+
+  <script>
+    class APIDemo {
+      constructor() {
+        this.canvas = document.getElementById('canvas');
+        this.consoleEl = document.getElementById('visualConsole');
+        this.animationInProgress = false;
+        this.apiConfig = {
+          request: null,
+          response: null
+        };
+        this.ballData = {
+          user_prompt: "What is AI?",
+          context: "General inquiry",
+          request_object: {
+            model: "claude-sonnet-4-20250514",
+            max_tokens: 1000,
+            messages: [{ role: "user", content: "What is AI?" }]
+          },
+          ai_response: "",
+          timestamp: new Date().toISOString()
+        };
+        this.isAPIExpanded = false;
+        this.fieldSelectorMode = null; 
+        this.currentFieldPage = 0;
+        this.fieldsPerPage = 4;
+        this.init();
+      }
+
+      init() {
+        this.makeBallDraggable(document.getElementById('dataBall'));
+        this.makeAPIFunctionClickable();
+        this.initResizeHandle();
+      }
+
+      log(message, icon = '🚀') {
+        const entry = document.createElement('div');
+        entry.className = 'log-entry';
+
+        const iconEl = document.createElement('span');
+        iconEl.className = 'log-icon';
+        iconEl.textContent = icon;
+
+        const msgEl = document.createElement('span');
+        msgEl.className = 'log-msg';
+        msgEl.textContent = message;
+
+        entry.appendChild(iconEl);
+        entry.appendChild(msgEl);
+
+        const list = document.getElementById('logList');
+        list.appendChild(entry);
+      }
+
+      showConsole() {
+        this.consoleEl.classList.add('visible');
+        document.getElementById('logList').innerHTML = '';
+
+        // Treat console as a second screen: shrink the main canvas so it doesn't get covered
+        const consoleHeight = this.consoleEl.offsetHeight || this.consoleEl.getBoundingClientRect().height || 120;
+        const canvas = document.querySelector('.canvas');
+        canvas.style.height = `calc(100vh - ${consoleHeight}px)`;
+        canvas.style.overflow = 'auto';
+
+        // Keep instructions inside the canvas at their normal spot
+        const instr = document.querySelector('.instructions');
+        instr.style.bottom = '30px';
+        instr.style.zIndex = '200';
+        instr.classList.remove('hidden');
+      }
+
+      hideConsole() {
+        this.consoleEl.classList.remove('visible');
+        // Reset instructions
+        const instr = document.querySelector('.instructions');
+        instr.style.bottom = '30px';
+        instr.style.zIndex = '100';
+        instr.style.opacity = '1';
+        instr.classList.remove('hidden');
+
+        // Restore canvas full height
+        const canvas = document.querySelector('.canvas');
+        canvas.style.height = '100vh';
+        canvas.style.overflow = '';
+      }
+
+      initResizeHandle() {
+        const handle = document.getElementById('resizeHandle');
+        const header = document.getElementById('consoleHeader');
+        const console = this.consoleEl;
+        let isResizing = false;
+        let startY, startHeight;
+
+        const startResize = (e) => {
+          isResizing = true;
+          startY = e.clientY || e.touches[0].clientY;
+          startHeight = console.offsetHeight;
+          document.body.style.cursor = 'ns-resize';
+          document.body.style.userSelect = 'none';
+        };
+
+        const doResize = (e) => {
+          if (!isResizing) return;
+          const currentY = e.clientY || (e.touches && e.touches[0] && e.touches[0].clientY);
+          const delta = startY - currentY;
+          const newHeight = Math.min(Math.max(80, startHeight + delta), window.innerHeight * 0.7);
+          console.style.height = newHeight + 'px';
+          // When console is visible, shrink the canvas to match the console height so it behaves like a second screen
+          if (console.classList.contains('visible')) {
+            const canvas = document.querySelector('.canvas');
+            canvas.style.height = `calc(100vh - ${newHeight}px)`;
+          }
+        };
+
+        const stopResize = () => {
+          isResizing = false;
+          document.body.style.cursor = '';
+          document.body.style.userSelect = '';
+        };
+
+        handle.addEventListener('mousedown', startResize);
+        header.addEventListener('mousedown', startResize);
+        document.addEventListener('mousemove', doResize);
+        document.addEventListener('mouseup', stopResize);
+        
+        handle.addEventListener('touchstart', startResize);
+        header.addEventListener('touchstart', startResize);
+        document.addEventListener('touchmove', doResize);
+        document.addEventListener('touchend', stopResize);
+
+        // Keep canvas synced when window is resized
+        window.addEventListener('resize', () => {
+          if (console.classList.contains('visible')) {
+            const canvas = document.querySelector('.canvas');
+            canvas.style.height = `calc(100vh - ${console.offsetHeight}px)`;
+          }
+        });
+      }
+
+      makeAPIFunctionClickable() {
+        const apiFunc = document.getElementById('apiFunc');
+        apiFunc.addEventListener('click', (e) => {
+          if (!this.isAPIExpanded && !this.animationInProgress) {
+            this.expandAPIFunction();
+          }
+        });
+      }
+
+      expandAPIFunction() {
+        this.isAPIExpanded = true;
+        const apiFunc = document.getElementById('apiFunc');
+        apiFunc.classList.add('expanded');
+        this.showAPIConfig(apiFunc);
+        this.log('⚙️ API configuration panel opened', 'info');
+      }
+
+      showAPIConfig(func) {
+        const requestText = this.apiConfig.request || 'select request';
+        const responseText = this.apiConfig.response || 'select field to store response';
+        
+        func.innerHTML = `
+          <div class="port entry"></div>
+          <div class="port exit"></div>
+          <div class="port exit-right"></div>
+          <div class="function-title">🌐 API Call</div>
+          <div class="api-config">
+            <div class="api-config-row">
+              <span class="api-config-label">request:</span>
+              <div class="api-config-value ${this.apiConfig.request ? 'selected' : 'placeholder'}" 
+                   onclick="window.apiDemo.selectField('request')">
+                ${requestText}
+              </div>
+            </div>
+            <div class="api-config-row">
+              <span class="api-config-label">response:</span>
+              <div class="api-config-value ${this.apiConfig.response ? 'selected' : 'placeholder'}" 
+                   onclick="window.apiDemo.selectField('response')">
+                ${responseText}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      selectField(configType) {
+        this.fieldSelectorMode = configType;
+        this.currentFieldPage = 0;
+        this.showFieldSelector();
+      }
+
+      showFieldSelector() {
+        const func = document.getElementById('apiFunc');
+        const ballFields = Object.keys(this.ballData);
+        const totalPages = Math.ceil(ballFields.length / this.fieldsPerPage);
+        const startIndex = this.currentFieldPage * this.fieldsPerPage;
+        const endIndex = Math.min(startIndex + this.fieldsPerPage, ballFields.length);
+        const currentPageFields = ballFields.slice(startIndex, endIndex);
+        
+        const fieldItems = currentPageFields.map((fieldName) => {
+          const fieldValue = this.ballData[fieldName];
+          let displayValue = fieldValue;
+          
+          if (typeof fieldValue === 'object' && fieldValue !== null) {
+            return `<div class="field-item" onclick="window.apiDemo.selectFieldValue('${fieldName}')">
+               <span>${fieldName}</span><span class="inline-colon">:</span><span class="field-value">🔵</span>
+             </div>`;
+          } else if (typeof fieldValue === 'string' && fieldValue.length > 20) {
+            displayValue = fieldValue.substring(0, 20) + '...';
+          }
+          
+          return `<div class="field-item" onclick="window.apiDemo.selectFieldValue('${fieldName}')">
+             <span>${fieldName}</span><span class="inline-colon">:</span><span class="field-value">${displayValue}</span>
+           </div>`;
+        }).join('');
+        
+        func.innerHTML = `
+          <div class="port entry"></div>
+          <div class="port exit"></div>
+          <div class="port exit-right"></div>
+          <div class="function-title">🌐 API Call</div>
+          <div class="field-selector">
+            <div class="field-count">Select field for ${this.fieldSelectorMode} - <span onclick="window.apiDemo.cancelFieldSelection()" style="cursor: pointer; text-decoration: underline;">cancel</span></div>
+            <div class="field-pagination">
+              ${totalPages > 1 ? `<button class="nav-arrow left" onclick="event.stopPropagation(); window.apiDemo.prevFieldPage()" ${this.currentFieldPage === 0 ? 'disabled' : ''}>‹</button>` : ''}
+              ${fieldItems}
+              ${totalPages > 1 ? `<button class="nav-arrow right" onclick="event.stopPropagation(); window.apiDemo.nextFieldPage()" ${this.currentFieldPage >= totalPages - 1 ? 'disabled' : ''}>›</button>` : ''}
+              ${totalPages > 1 ? `<div class="page-indicator">Page ${this.currentFieldPage + 1} of ${totalPages}</div>` : ''}
+            </div>
+          </div>
+        `;
+      }
+
+      selectFieldValue(fieldName) {
+        this.apiConfig[this.fieldSelectorMode] = fieldName;
+        this.log(`📝 Mapped '${this.fieldSelectorMode}' to field: ${fieldName}`, 'success');
+        this.fieldSelectorMode = null;
+        this.showAPIConfig(document.getElementById('apiFunc'));
+      }
+
+      cancelFieldSelection() {
+        this.fieldSelectorMode = null;
+        this.showAPIConfig(document.getElementById('apiFunc'));
+      }
+
+      nextFieldPage() {
+        const ballFields = Object.keys(this.ballData);
+        const totalPages = Math.ceil(ballFields.length / this.fieldsPerPage);
+        if (this.currentFieldPage < totalPages - 1) {
+          this.currentFieldPage++;
+          this.showFieldSelector();
+        }
+      }
+
+      prevFieldPage() {
+        if (this.currentFieldPage > 0) {
+          this.currentFieldPage--;
+          this.showFieldSelector();
+        }
+      }
+
+      makeBallDraggable(ball) {
+        let dragging = false;
+        
+        ball.addEventListener('mousedown', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          
+          const startX = e.clientX;
+          const startY = e.clientY;
+          const ballX = parseInt(ball.style.left) || 0;
+          const ballY = parseInt(ball.style.top) || 0;
+          
+          const move = (ev) => {
+            const dx = ev.clientX - startX;
+            const dy = ev.clientY - startY;
+            const dist = Math.hypot(dx, dy);
+            
+            if(dist > 5 && !dragging) {
+              dragging = true;
+              ball.classList.add('dragging');
+              this.showDropZones();
+            }
+            
+            if(dragging) {
+              ball.style.left = (ballX + dx) + 'px';
+              ball.style.top = (ballY + dy) + 'px';
+            }
+          };
+          
+          const up = (ev) => {
+            document.removeEventListener('mousemove', move);
+            document.removeEventListener('mouseup', up);
+            
+            if(dragging) {
+              ball.classList.remove('dragging');
+              this.hideDropZones();
+              
+              const targetPort = this.getDropTarget(ev);
+              if(targetPort) {
+                this.executeAPIFlow(ball, targetPort);
+              }
+              
+              dragging = false;
+            }
+          };
+          
+          document.addEventListener('mousemove', move);
+          document.addEventListener('mouseup', up);
+        });
+      }
+
+      showDropZones() {
+        const entryPort = document.querySelector('.port.entry');
+        if(entryPort) entryPort.classList.add('ball-drop-zone');
+      }
+
+      hideDropZones() {
+        const ports = document.querySelectorAll('.port');
+        ports.forEach(port => port.classList.remove('ball-drop-zone'));
+      }
+
+      getDropTarget(e) {
+        const elements = document.elementsFromPoint(e.clientX, e.clientY);
+        return elements.find(el => 
+          el.classList && el.classList.contains('port') && el.classList.contains('entry')
+        );
+      }
+
+      async executeAPIFlow(ball, targetPort) {
+        if (this.animationInProgress) return;
+        this.animationInProgress = true;
+
+        // Show console and log start message
+        this.showConsole();
+        this.log('Executing API Flow...', '🚀');
+        
+        const apiFunc = document.getElementById('apiFunc');
+        const server = document.getElementById('server');
+        
+        const originalParent = ball.parentNode;
+        const originalLeft = ball.style.left;
+        const originalTop = ball.style.top;
+        const originalTransform = ball.style.transform;
+
+        try {
+          // STEP 1
+          apiFunc.appendChild(ball);
+          ball.style.position = 'absolute';
+          ball.classList.add('fall');
+          ball.style.left = '50%';
+          ball.style.top = '-80px';
+          ball.style.transform = 'translateX(-50%) scale(0.8)';
+          
+          ball.style.top = '-22.5px';
+          await this.delay(700);
+          ball.classList.remove('fall');
+
+          // STEP 2
+          await this.expandFunctionAndBall(apiFunc, ball);
+
+          // STEP 3
+          this.showAPIRequestField(ball);
+          await this.delay(800);
+
+          // STEP 4
+          const requestBall = await this.extractRequestBall(apiFunc, ball);
+
+          // STEP 5
+          await this.sendRequestToServer(requestBall, this.canvas, apiFunc, server);
+
+          // STEP 6
+          await this.processAtServer(server);
+
+          // STEP 7
+          this.transformToResponseBall(requestBall);
+          await this.delay(600);
+
+          // STEP 8
+          this.showResponseField(ball);
+          await this.delay(400);
+
+          // STEP 9
+          await this.returnResponseToFunction(requestBall, apiFunc);
+
+          // STEP 10
+          await this.contractFunctionAndExit(apiFunc, ball, this.canvas, originalParent, originalLeft, originalTop, originalTransform);
+
+          // Log completion message
+          this.log('API Flow animation completed', '✅');
+
+        } catch (error) {
+          console.error('Animation error:', error);
+          this.log('Error in execution flow', '❌');
+        } finally {
+          this.animationInProgress = false;
+        }
+      }
+
+      async expandFunctionAndBall(func, ball) {
+        func.classList.add('expanded');
+        ball.classList.add('big');
+        ball.style.left = '50%';
+        ball.style.top = '50%';
+        ball.style.transform = 'translateX(-50%) translateY(-50%)';
+        await this.delay(1200);
+      }
+
+      showAPIRequestField(ball) {
+        ball.innerHTML = `
+          <div class="ball-field api-request" id="apiRequestField">
+            API request: <span class="value">🔵</span>
+          </div>
+        `;
+      }
+
+      async extractRequestBall(func, dataBall) {
+        const apiRequestField = document.getElementById('apiRequestField');
+        apiRequestField.classList.add('extracting');
+        await this.delay(1000);
+
+        const requestBall = document.createElement('div');
+        requestBall.className = 'api-ball request';
+        requestBall.innerHTML = '🔵';
+        requestBall.style.border = 'none';
+        requestBall.style.outline = 'none';
+        
+        requestBall.style.left = '50%';
+        requestBall.style.top = '50%';
+        requestBall.style.transform = 'translate(-50%, -50%) scale(0.5)';
+        requestBall.style.opacity = '0';
+        
+        func.appendChild(requestBall);
+
+        await this.delay(200);
+        requestBall.style.opacity = '1';
+        requestBall.style.transform = 'translate(-50%, -50%) scale(1)';
+
+        apiRequestField.classList.add('fade-out');
+        await this.delay(400);
+        apiRequestField.remove();
+
+        return requestBall;
+      }
+
+      async sendRequestToServer(requestBall, canvas, func, server) {
+        requestBall.style.left = 'calc(100% - 10px)';
+        requestBall.style.top = '50%';
+        requestBall.style.transform = 'translate(-50%, -50%)';
+        await this.delay(600);
+
+        canvas.appendChild(requestBall);
+        
+        const funcExitX = 400 + 200 + 10;
+        const funcExitY = 200 + 60;
+        const serverX = 720 + 60;
+        const serverY = 220 + 40;
+
+        requestBall.style.left = funcExitX + 'px';
+        requestBall.style.top = funcExitY + 'px';
+        requestBall.style.transform = 'translate(-50%, -50%)';
+
+        await this.delay(300);
+
+        requestBall.style.left = serverX + 'px';
+        requestBall.style.top = serverY + 'px';
+        await this.delay(900);
+      }
+
+      async processAtServer(server) {
+        server.classList.add('processing');
+        const emoji = server.querySelector('.server-emoji');
+        const text = server.querySelector('.server-text');
+        
+        emoji.textContent = '⚡';
+        text.textContent = 'Processing...';
+        await this.delay(1500);
+      }
+
+      transformToResponseBall(requestBall) {
+        requestBall.classList.remove('request');
+        requestBall.classList.add('response');
+        requestBall.innerHTML = '🟢';
+        
+        const server = document.getElementById('server');
+        const emoji = server.querySelector('.server-emoji');
+        const text = server.querySelector('.server-text');
+        
+        server.classList.remove('processing');
+        emoji.textContent = '🤖';
+        text.textContent = 'Gemini API';
+      }
+
+      showResponseField(dataBall) {
+        dataBall.innerHTML = `
+          <div class="ball-field api-response" id="apiResponseField">
+            Response: <span class="value" style="color: #999; font-style: italic;">empty</span>
+          </div>
+        `;
+      }
+
+      async returnResponseToFunction(responseBall, func) {
+        const funcExitX = 400 + 200 + 10;
+        const funcExitY = 200 + 60;
+
+        responseBall.style.left = funcExitX + 'px';
+        responseBall.style.top = funcExitY + 'px';
+        await this.delay(800);
+
+        func.appendChild(responseBall);
+        responseBall.style.left = 'calc(100% - 10px)';
+        responseBall.style.top = '50%';
+        responseBall.style.transform = 'translate(-50%, -50%)';
+        await this.delay(300);
+
+        responseBall.style.left = '50%';
+        responseBall.style.top = '50%';
+        responseBall.style.transform = 'translate(-50%, -50%)';
+        await this.delay(600);
+
+        const responseField = document.getElementById('apiResponseField');
+        responseField.classList.add('extracting');
+        
+        responseBall.style.opacity = '0';
+        responseBall.style.transform = 'translate(-50%, -50%) scale(0.5)';
+        await this.delay(400);
+
+        responseField.innerHTML = 'Response: <span class="value">🟢 Data</span>';
+        responseField.classList.remove('extracting');
+        responseBall.remove();
+        await this.delay(600);
+      }
+
+      async contractFunctionAndExit(func, ball, canvas, originalParent, originalLeft, originalTop, originalTransform) {
+        ball.classList.remove('big');
+        ball.innerHTML = '';
+        ball.style.left = '50%';
+        ball.style.top = 'calc(100% - 22.5px)';
+        ball.style.transform = 'translateX(-50%)';
+        
+        func.classList.remove('expanded');
+        await this.delay(600);
+
+        ball.style.top = 'calc(100% + 60px)';
+        await this.delay(250);
+
+        originalParent.appendChild(ball);
+        ball.style.position = 'absolute';
+        ball.style.left = originalLeft;
+        ball.style.top = originalTop;
+        ball.style.transform = originalTransform;
+        ball.innerHTML = '';
+      }
+
+      delay(ms) {
+        return new Promise(resolve => setTimeout(resolve, ms));
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      window.apiDemo = new APIDemo();
+    });
+  </script>
+</body>
+</html>
